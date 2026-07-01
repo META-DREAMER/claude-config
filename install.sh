@@ -267,6 +267,41 @@ main() {
         done
     fi
 
+    # .agents/skills (mirror symlinks for agents framework)
+    if [ -d "$CONFIG_DIR/skills" ] && [ -n "$(ls -A "$CONFIG_DIR/skills" 2>/dev/null)" ]; then
+        mkdir -p ~/.agents/skills
+        for skill in "$CONFIG_DIR/skills"/*/; do
+            [ -d "$skill" ] || continue
+            skill_name=$(basename "$skill")
+            local dest=~/.agents/skills/"$skill_name"
+
+            if $DRY_RUN; then
+                if has_conflict "$dest"; then
+                    dry_run_msg "Would backup and replace .agents/skills/$skill_name"
+                else
+                    dry_run_msg "Would link .agents/skills/$skill_name"
+                fi
+            else
+                if has_conflict "$dest"; then
+                    [ -z "$backup_path" ] && backup_path=$(create_backup)
+                    if handle_conflict "$skill" "$dest" "$backup_path" ".agents/skills/$skill_name"; then
+                        backed_up_items+=(".agents/skills/$skill_name")
+                        rm -rf "$dest"
+                        ln -sfn "$skill" "$dest"
+                        echo -e "${GREEN}✓${RESET} .agents/skills/$skill_name (replaced, backup saved)"
+                        has_changes=true
+                    else
+                        echo -e "${YELLOW}○${RESET} .agents/skills/$skill_name (kept local)"
+                    fi
+                else
+                    ln -sfn "$skill" "$dest"
+                    echo -e "${GREEN}✓${RESET} .agents/skills/$skill_name"
+                    has_changes=true
+                fi
+            fi
+        done
+    fi
+
     # Agents (file symlinks per agent)
     if [ -d "$CONFIG_DIR/agents" ] && ls "$CONFIG_DIR/agents"/*.md &>/dev/null; then
         mkdir -p ~/.claude/agents

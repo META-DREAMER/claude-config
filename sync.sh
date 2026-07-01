@@ -251,6 +251,10 @@ add_skill() {
     rm -rf "$src"
     ln -s "$dest" "$src"
 
+    # Mirror symlink in ~/.agents/skills
+    mkdir -p "$HOME/.agents/skills"
+    ln -sfn "$dest" "$HOME/.agents/skills/$name"
+
     echo -e "${GREEN}✓${RESET} Skill '$name' added and symlinked"
     echo -e "${BLUE}Backup saved:${RESET} $backup_path"
     echo "  Run: ./sync.sh push"
@@ -325,6 +329,12 @@ remove_skill() {
     if [ -L "$src" ] && [[ "$(readlink "$src")" == "$CONFIG_DIR"* ]]; then
         rm "$src"
         cp -r "$dest" "$src"
+    fi
+
+    # Remove mirror symlink from ~/.agents/skills
+    local agents_link="$HOME/.agents/skills/$name"
+    if [ -L "$agents_link" ] && [[ "$(readlink "$agents_link")" == "$CONFIG_DIR"* ]]; then
+        rm "$agents_link"
     fi
 
     rm -rf "$dest"
